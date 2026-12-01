@@ -43,6 +43,22 @@ def test_register_then_login_json():
     assert r.json()["email"] == "test@example.com"
 
 
+def test_register_with_full_name_as_frontend_sends():
+    # Istiak's register page sends full_name, not name. Regression test:
+    # the backend must accept it, otherwise register fails with 422.
+    r = client.post(
+        "/auth/register",
+        json={
+            "full_name": "Frontend User",
+            "email": "frontend@example.com",
+            "password": "password123",
+        },
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["name"] == "Frontend User"
+    assert r.json()["role"] == "customer"
+
+
 def test_register_duplicate_email_is_400():
     r = client.post(
         "/auth/register",
