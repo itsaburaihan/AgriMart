@@ -1,12 +1,18 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field
 
 
 class UserCreate(BaseModel):
-    # Matches what Istiak's register page sends: name, email, password.
+    # Istiak's register page sends full_name, not name:
+    #   postJson("/auth/register", {full_name, email, password})
+    # Accept either key; the stored field is always `name`.
     # No role field on purpose - register always creates a customer.
-    name: str = Field(min_length=2, max_length=120)
+    name: str = Field(
+        min_length=2,
+        max_length=120,
+        validation_alias=AliasChoices("name", "full_name"),
+    )
     email: EmailStr
     password: str = Field(min_length=8, max_length=72)
     phone: str | None = Field(default=None, max_length=20)
