@@ -16,10 +16,12 @@ class Settings(BaseSettings):
 
     @property
     def database_url(self) -> str:
-        # Render / Heroku give postgres:// - SQLAlchemy needs postgresql+psycopg://
+        # This project uses XAMPP MySQL only (no PostgreSQL).
+        # XAMPP MySQL: mysql://root:@localhost:3306/agrimart
+        # SQLAlchemy needs the mysql+pymysql:// driver prefix.
         url = self.DATABASE_URL
-        if url.startswith("postgres://"):
-            url = url.replace("postgres://", "postgresql+psycopg://", 1)
+        if url.startswith("mysql://"):
+            url = url.replace("mysql://", "mysql+pymysql://", 1)
         return url
 
 
