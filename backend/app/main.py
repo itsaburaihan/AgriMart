@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .database import Base, engine
-from .routers import auth
+from .routers import auth, cart, orders, products, users
 
 
 @asynccontextmanager
@@ -28,6 +28,10 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(products.router)
+app.include_router(cart.router)
+app.include_router(orders.router)
 
 
 @app.get("/health")
