@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..dependencies import get_current_user
 from ..models import User
-from ..schemas import Token, UserCreate, UserLogin, UserOut
+from ..schemas import ChangePassword, Token, UserCreate, UserLogin, UserOut
 from ..security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -43,6 +43,7 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
         name=data.name.strip(),
         email=data.email.strip().lower(),
         phone=data.phone,
+        address=data.address,
         hashed_password=hash_password(data.password),
         role="customer",
         is_active=True,
@@ -90,3 +91,19 @@ def login_form(
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user
+
+
+@router.post("/change-password")
+def change_password(
+    data: ChangePassword,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not verify_password(data.current_password, user.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+    user.hashed_password = hash_password(data.new_password)
+    db.commit()
+    return {"message": "Password changed."}
