@@ -6,7 +6,7 @@ Built to match Istiak's frontend (`Istiak---FrontEnd` branch) exactly:
 
 | Frontend call | Backend |
 |---|---|
-| `POST /auth/register` `{name, email, password}` | `POST /auth/register` → 201, always creates a **customer** |
+| `POST /auth/register` `{full_name, email, password}` | `POST /auth/register` → 201, always creates a **customer** |
 | `POST /auth/login` `{email, password}` (JSON) | `POST /auth/login` → `{access_token, token_type: "bearer", role}` |
 | `GET /auth/me` with `Authorization: Bearer <token>` | `GET /auth/me` → user info |
 | `GET /health` | `GET /health` → `{"status": "ok", "app": "AgriMart API"}` |
@@ -16,10 +16,16 @@ Also included as aliases: `POST /auth/login-json` (same as `/auth/login`) and `P
 ## Fixes vs the old backend
 
 1. **Login is JSON now.** The old backend's `/auth/login` expected a form, but the frontend sends JSON, so login would always fail. Here `/auth/login` is JSON.
-2. **CORS is on.** Set `CORS_ORIGINS` in `.env` to your Vercel URL, otherwise the deployed frontend cannot call this API.
+2. **CORS is on.** The frontend runs on `http://localhost:3000`, which is already allowed in `.env`.
 3. **Register cannot make an admin.** The old backend took `role` from the request, so anyone could register as the seller. Here register always creates a customer. Make the seller with `scripts/create_admin.py` below.
 
-## Run locally
+## Run locally (XAMPP MySQL only)
+
+The database is XAMPP MySQL. There is no PostgreSQL in this project.
+
+1. Open XAMPP Control Panel and Start **MySQL** (Apache is not needed for this backend).
+2. Open http://localhost/phpmyadmin, create a database named `agrimart`.
+3. Run the backend:
 
 ```bash
 cd backend
@@ -31,7 +37,11 @@ cp .env.example .env
 uvicorn app.main:app --reload
 ```
 
+`.env` already points at XAMPP MySQL (`DATABASE_URL=mysql://root:@localhost:3306/agrimart` — XAMPP's default MySQL user is `root` with no password; if you set a password, use `mysql://root:YOUR_PASSWORD@localhost:3306/agrimart`). The tables are created automatically on startup.
+
 API: http://localhost:8000 — docs: http://localhost:8000/docs — health: http://localhost:8000/health
+
+Full step-by-step guide: see [XAMPP.md](XAMPP.md).
 
 Frontend (in another terminal, from Istiak's branch):
 ```bash
@@ -59,23 +69,7 @@ python -m pytest tests/ -v
 
 ## Deploy online
 
-### 1. Backend on Render (free)
-- Create a **PostgreSQL** database on Render first, copy its Internal/External Database URL.
-- New **Web Service** → connect the GitHub repo → branch with this backend → Root Directory: `backend`
-- Build Command: `pip install -r requirements.txt`
-- Start Command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-- Environment variables:
-  - `DATABASE_URL` = your Render Postgres URL (must start with `postgresql+psycopg://`)
-  - `SECRET_KEY` = a long random string, e.g. from `python -c "import secrets; print(secrets.token_urlsafe(32))"`
-  - `CORS_ORIGINS` = `https://YOUR-FRONTEND.vercel.app`
-- Deploy, then check `https://YOUR-BACKEND.onrender.com/health` and `/docs`.
-
-Note: Render free services sleep after inactivity, so the first request can take ~30-60 seconds.
-
-### 2. Frontend on Vercel
-- Import the same repo → branch `Istiak---FrontEnd` → Framework: Next.js
-- Environment variable: `NEXT_PUBLIC_API_URL` = `https://YOUR-BACKEND.onrender.com` (no trailing slash)
-- Deploy.
+Not set up. This project runs locally on XAMPP MySQL only — no online database, no Render, no PostgreSQL.
 
 ## Files
 
@@ -84,7 +78,7 @@ backend/
   app/
     main.py          # FastAPI app, CORS, /health, router
     config.py        # Settings from .env (DATABASE_URL, SECRET_KEY, CORS_ORIGINS)
-    database.py      # SQLAlchemy engine/session (SQLite locally, Postgres online)
+    database.py      # SQLAlchemy engine/session (XAMPP MySQL)
     models.py        # User table (admin = seller, customer = buyer)
     schemas.py       # UserCreate / UserLogin / UserOut / Token
     security.py      # bcrypt passwords, JWT HS256
