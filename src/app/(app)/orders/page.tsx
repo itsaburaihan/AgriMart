@@ -1,38 +1,86 @@
 "use client";
 
-import { useState } from "react";
-import { useRole } from "@/components/RoleContext";
-import { initialOrders, Order, OrderStatus, statuses, taka } from "@/lib/mockData";
+import { Fragment, useEffect, useState } from "react";
+import {
+  ApiError,
+  getMyOrders,
+  getOrder,
+  Order,
+  ORDER_STATUSES,
+  OrderStatus,
+  orderDate,
+  taka,
+} from "@/lib/api";
 
-export default function OrdersPage() {
-  const role = useRole();
-  const isAdmin = role === "admin";
-
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+// Customer orders: status filter, status badges, click an order to see items.
+export default function MyOrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<"All" | OrderStatus>("All");
+  const [openId, setOpenId] = useState<number | string | null>(null);
+  const [detail, setDetail] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [placed, setPlaced] = useState("");
 
-  // Customers only see their own orders. Only the seller can change a status.
-  const mine = isAdmin ? orders : orders.filter((o) => o.mine);
-  const visible = filter === "All" ? mine : mine.filter((o) => o.status === filter);
+  useEffect(() => {
+    const justPlaced = sessionStorage.getItem("agrimart:orderPlaced");
+    if (justPlaced) {
+      setPlaced(justPlaced);
+      sessionStorage.removeItem("agrimart:orderPlaced");
+    }
+    getMyOrders()
+      .then(setOrders)
+      .catch((err) =>
+        setError(err instanceof ApiError ? err.message : "Could not load your orders.")
+      )
+      .finally(() => setLoading(false));
+  }, []);
 
-  function changeStatus(id: string, status: OrderStatus) {
-    setOrders(orders.map((o) => (o.id === id ? { ...o, status } : o)));
+  async function toggleDetail(order: Order) {
+    if (openId === order.id) {
+      setOpenId(null);
+      setDetail(null);
+      return;
+    }
+    setOpenId(order.id);
+    try {
+      setDetail(await getOrder(order.id));
+    } catch {
+      setDetail(order); // fall back to the list data
+    }
   }
+
+  if (loading) return <p className="empty">Loading your orders...</p>;
+  if (error) return <p className="alert bad" role="alert">{error}</p>;
+
+  const visible =
+    filter === "All" ? orders : orders.filter((o) => o.status === filter);
 
   return (
     <>
       <div className="page-head">
         <div>
-          <h1>{isAdmin ? "Orders" : "My orders"}</h1>
-          <p>{isAdmin ? "Review orders and update their status." : "Everything you have ordered so far."}</p>
+          <h1>My orders</h1>
+          <p>Everything you have ordered so far.</p>
         </div>
       </div>
 
+      {placed && (
+        <p className="alert ok" role="status">
+          Order #{placed} placed successfully. Pay in cash when it arrives.
+        </p>
+      )}
+
       <div className="toolbar">
-        <select aria-label="Filter by status" value={filter}
-          onChange={(e) => setFilter(e.target.value as "All" | OrderStatus)}>
+        <select
+          aria-label="Filter by status"
+          value={filter}
+          onChange={(e) => setFilter(e.target.value as "All" | OrderStatus)}
+        >
           <option>All</option>
-          {statuses.map((s) => <option key={s}>{s}</option>)}
+          {ORDER_STATUSES.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
         </select>
       </div>
 
@@ -45,7 +93,6 @@ export default function OrdersPage() {
               <thead>
                 <tr>
                   <th>Order</th>
-                  {isAdmin && <th>Customer</th>}
                   <th>Date</th>
                   <th>Items</th>
                   <th>Total</th>
@@ -54,23 +101,41 @@ export default function OrdersPage() {
               </thead>
               <tbody>
                 {visible.map((o) => (
-                  <tr key={o.id}>
-                    <td>{o.id}</td>
-                    {isAdmin && <td>{o.customer}</td>}
-                    <td>{o.date}</td>
-                    <td>{o.items}</td>
-                    <td>{taka(o.total)}</td>
-                    <td>
-                      {isAdmin ? (
-                        <select aria-label={`Status of ${o.id}`} value={o.status}
-                          onChange={(e) => changeStatus(o.id, e.target.value as OrderStatus)}>
-                          {statuses.map((s) => <option key={s}>{s}</option>)}
-                        </select>
-                      ) : (
+                  <Fragment key={o.id}>
+                    <tr
+                      className="clickable"
+                      onClick={() => toggleDetail(o)}
+                      title="Click to see items"
+                    >
+                      <td>#{o.id}</td>
+                      <td>{orderDate(o)}</td>
+                      <td>{o.items ? o.items.length : "—"}</td>
+                      <td>{taka(o.total)}</td>
+                      <td>
                         <span className={`badge ${o.status}`}>{o.status}</span>
-                      )}
-                    </td>
-                  </tr>
+                      </td>
+                    </tr>
+                    {openId === o.id && (
+                      <tr>
+                        <td colSpan={5}>
+                          <strong>Items in order #{o.id}</strong>
+                          <ul className="order-items">
+                            {(detail?.items ?? o.items ?? []).map((item, i) => (
+                              <li key={i}>
+                                {item.name} × {item.quantity} — {taka(item.subtotal)}
+                              </li>
+                            ))}
+                          </ul>
+                          <p className="note">
+                            Deliver to: {o.address} · {o.phone} · Payment:{" "}
+                            {o.payment_method === "cod"
+                              ? "Cash on Delivery"
+                              : o.payment_method}
+                          </p>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

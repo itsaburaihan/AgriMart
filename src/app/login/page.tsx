@@ -5,9 +5,10 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import Field from "@/components/Field";
-import { ApiError, postJson } from "@/lib/api";
-import { homeFor, LoginResponse, saveSession } from "@/lib/auth";
+import { ApiError, login as apiLogin } from "@/lib/api";
+import { homeFor, saveSession } from "@/lib/auth";
 
+// One login page for customers AND the seller. The role comes from the API.
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -39,7 +40,7 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const data = await postJson<LoginResponse>("/auth/login", { email, password });
+      const data = await apiLogin({ email, password });
       saveSession(data.access_token, data.role);
       router.push(homeFor(data.role));
     } catch (err) {
