@@ -60,12 +60,60 @@ python scripts/create_admin.py "Seller Name" seller@example.com "password123"
 
 Log in with that account and the frontend home page will show "Seller dashboard".
 
+Or seed the demo seller (Abu Rayhan, `seller@agrimart.com` / `seller123`) plus
+8 sample products in one go:
+
+```bash
+cd backend
+python scripts/seed_demo.py
+```
+
 ## Run tests
 
 ```bash
 cd backend
 python -m pytest tests/ -v
 ```
+
+## API (beyond auth)
+
+Auth: `POST /auth/register`, `POST /auth/login` (JSON), `POST /auth/login-json`,
+`POST /auth/login-form`, `GET /auth/me`, `POST /auth/change-password`
+`{current_password, new_password}`, `PUT /users/me` `{name, phone, address}`.
+
+Products (public read, seller write):
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| GET | `/products?search=&category=` | anyone | only products on sale (`is_active`) |
+| GET | `/products/{id}` | anyone | |
+| POST | `/products` | seller | `{name, category, price, unit, stock, description?, image_url?}` |
+| PUT | `/products/{id}` | seller | partial update |
+| DELETE | `/products/{id}` | seller | hard delete |
+
+Categories: Grains, Vegetables, Fruits, Seeds, Fertilizer, Oils, Dairy, Spices.
+
+Cart (logged-in customer):
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/cart` | `{items: [{id, product_id, name, price, image_url, quantity, subtotal}], total}` |
+| POST | `/cart/items` | `{product_id, quantity}` — adds or increases; 400 if over stock |
+| PUT | `/cart/items/{id}` | `{quantity}` — 0 removes the item |
+| DELETE | `/cart/items/{id}` | |
+| DELETE | `/cart` | clear all |
+
+Orders:
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | `/orders` | customer | `{address, phone, payment_method: "cod"}` — builds from the cart, decrements stock, clears the cart |
+| GET | `/orders/me` | customer | own orders, newest first |
+| GET | `/orders` | seller | all orders, newest first |
+| GET | `/orders/{id}` | owner or seller | |
+| PATCH | `/orders/{id}/status` | seller | `{status}` — Pending / Processing / Shipped / Delivered / Cancelled |
+
+Payment is cash on delivery (`"cod"`) for now — no payment gateway yet.
 
 ## Deploy online
 
