@@ -113,10 +113,19 @@ export default function SellerDashboard() {
         {lowStock.length === 0 ? (
           <p className="empty">All products are well stocked.</p>
         ) : (
-          <ul>
+          <ul className="low-list">
             {lowStock.map((p) => (
               <li key={p.id}>
-                {p.name}: <span className="low">{p.stock} left</span>
+                {p.image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p.image_url} alt="" className="thumb" />
+                ) : (
+                  <span className="thumb thumb-ph" aria-hidden="true">
+                    {p.name.charAt(0).toUpperCase()}
+                  </span>
+                )}
+                <span className="low-name">{p.name}</span>
+                <span className="badge Pending">{p.stock} left</span>
               </li>
             ))}
           </ul>
