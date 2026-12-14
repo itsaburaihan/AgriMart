@@ -229,7 +229,21 @@ export default function SellerProductsPage() {
               <tbody>
                 {products.map((p) => (
                   <tr key={p.id}>
-                    <td>{p.name}</td>
+                    <td>
+                      <span className="prod-cell">
+                        {p.image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={p.image_url} alt="" className="thumb" />
+                        ) : (
+                          <span className="thumb thumb-ph" aria-hidden="true">
+                            {p.name.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                        <span>
+                          <strong>{p.name}</strong>
+                        </span>
+                      </span>
+                    </td>
                     <td>{p.category}</td>
                     <td>
                       {taka(p.price)} / {p.unit}
