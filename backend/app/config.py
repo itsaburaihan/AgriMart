@@ -9,6 +9,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     # Comma-separated, e.g. "http://localhost:3000,https://agrimart.vercel.app"
     CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
+    # Cloud deploy only: create seller + sample products on startup
+    # (no shell access to run scripts/seed_demo.py there).
+    AUTO_SEED: bool = False
+    # Cloud MySQL (e.g. TiDB Cloud) requires a TLS connection.
+    DB_SSL: bool = False
 
     @property
     def cors_origins(self) -> list[str]:
