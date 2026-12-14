@@ -27,6 +27,13 @@ function ProductDetail() {
   const [qty, setQty] = useState(1);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState("");
+  // The seller does not buy from their own shop.
+  const [isSeller, setIsSeller] = useState(false);
+
+  useEffect(() => {
+    const s = getSession();
+    setIsSeller(!!s && s.role === "admin");
+  }, []);
 
   useEffect(() => {
     if (!Number.isFinite(id)) {
@@ -132,6 +139,13 @@ function ProductDetail() {
                   </p>
                 )}
 
+                {isSeller ? (
+                  <p className="detail-actions">
+                    <Link href="/seller/products" className="btn inline">
+                      Manage this product
+                    </Link>
+                  </p>
+                ) : (
                 <div className="detail-actions">
                   <div className="qty-stepper" aria-label="Quantity">
                     <button
@@ -181,7 +195,8 @@ function ProductDetail() {
                     Buy now
                   </button>
                 </div>
-                {!out && (
+                )}
+                {!isSeller && !out && (
                   <p className="detail-total">
                     Total for {qty} {product.unit}: <strong>{taka(product.price * qty)}</strong>
                   </p>
