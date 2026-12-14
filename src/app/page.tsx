@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import ShopGrid from "@/components/ShopGrid";
 import { addToCart, ApiError, Product } from "@/lib/api";
@@ -94,6 +95,7 @@ export default function Home() {
 
         <ShopGrid onAdd={handleAdd} addingId={addingId} />
       </main>
+      <SiteFooter />
     </>
   );
 }
