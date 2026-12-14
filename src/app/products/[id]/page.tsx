@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import ProductCard from "@/components/ProductCard";
+import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import {
   addToCart,
@@ -233,6 +234,7 @@ function ProductDetail() {
           </>
         )}
       </main>
+      <SiteFooter />
     </>
   );
 }
