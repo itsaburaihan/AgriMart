@@ -2,17 +2,25 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import ShopGrid from "@/components/ShopGrid";
 import { addToCart, ApiError, Product } from "@/lib/api";
-import { getSession } from "@/lib/auth";
+import { getSession, Role } from "@/lib/auth";
 
 // Public storefront: anyone can browse. Add to cart needs a login.
 export default function Home() {
   const router = useRouter();
   const [addingId, setAddingId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
+  const [role, setRole] = useState<Role | null>(null);
+  const [checked, setChecked] = useState(false);
+
+  useEffect(() => {
+    const s = getSession();
+    setRole(s ? s.role : null);
+    setChecked(true);
+  }, []);
 
   async function handleAdd(product: Product) {
     if (!getSession()) {
@@ -43,11 +51,33 @@ export default function Home() {
             Grain, produce and farm supplies, sold directly by one trusted
             seller. Fresh stock, fair prices, delivered to your door.
           </p>
-          <p style={{ marginTop: "1.25rem" }}>
-            <Link href="/register" className="btn inline" style={{ textDecoration: "none", display: "inline-block" }}>
-              Create an account to order
-            </Link>
-          </p>
+          {checked && (
+            <p className="hero-cta">
+              {role === "customer" ? (
+                <>
+                  <Link href="/products" className="btn inline hero-btn">
+                    Shop now
+                  </Link>
+                  <Link href="/orders" className="btn ghost inline hero-btn">
+                    My orders
+                  </Link>
+                </>
+              ) : role === "admin" ? (
+                <Link href="/seller" className="btn inline hero-btn">
+                  Go to seller dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link href="/register" className="btn inline hero-btn">
+                    Create an account to order
+                  </Link>
+                  <Link href="/login" className="btn ghost inline hero-btn">
+                    Log in
+                  </Link>
+                </>
+              )}
+            </p>
+          )}
         </section>
 
         {notice && (
