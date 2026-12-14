@@ -326,3 +326,60 @@ tr.clickable:hover td { background: var(--mist); }
   .wrap { padding: 1.25rem 1rem 2rem; }
   .site-header .bar { gap: .5rem; padding: .6rem 1rem; }
 }
+
+/* ---------- clickable cards & product detail ---------- */
+.card-link { display: block; }
+.card-title { color: inherit; text-decoration: none; }
+.card-title:hover { color: var(--leaf); text-decoration: underline; }
+.crumb { margin: 0 0 1rem; }
+.crumb a { color: var(--leaf); font-weight: 600; text-decoration: none; }
+.crumb a:hover { text-decoration: underline; }
+.detail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.detail-img img, .detail-img .img-ph {
+  width: 100%;
+  height: 100%;
+  min-height: 20rem;
+  object-fit: cover;
+  display: block;
+}
+.detail-img .img-ph {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display), sans-serif;
+  font-size: 4rem;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(160deg, var(--leaf), var(--field));
+}
+.detail-body { padding: 1.75rem 1.75rem 1.75rem 0; display: flex; flex-direction: column; gap: .5rem; }
+.detail-body .cat { margin: 0; font-size: .9rem; color: #5b5547; text-transform: uppercase; letter-spacing: .04em; }
+.detail-body h1 { margin: 0; font-size: 2rem; }
+.detail-body .desc { margin: 0; color: #5b5547; line-height: 1.55; }
+.detail-body .price.big { margin: .5rem 0 0; font-size: 1.8rem; font-weight: 700; }
+.detail-body .price.big small { font-size: 1rem; font-weight: 400; color: #5b5547; }
+.detail-body .stock { margin: 0; }
+.detail-body .stock.low { color: var(--danger); font-weight: 700; }
+.detail-actions { display: flex; gap: .75rem; align-items: end; margin-top: 1rem; }
+.detail-actions .btn { width: auto; padding: .7rem 1.4rem; }
+.qty { display: flex; flex-direction: column; gap: .3rem; font-size: .9rem; font-weight: 600; }
+.qty input {
+  width: 5.5rem;
+  padding: .6rem .7rem;
+  font: inherit;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+}
+.detail-note { margin: .75rem 0 0; font-size: .9rem; color: #5b5547; }
+@media (max-width: 42rem) {
+  .detail { grid-template-columns: 1fr; }
+  .detail-body { padding: 0 1.25rem 1.5rem; }
+  .detail-img img, .detail-img .img-ph { min-height: 14rem; }
+}
