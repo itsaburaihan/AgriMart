@@ -249,12 +249,12 @@ export function addToCart(product_id: number, quantity = 1): Promise<Cart> {
   return postJson<Cart>("/cart/items", { product_id, quantity }, true);
 }
 
-export function updateCartItem(item_id: number, quantity: number): Promise<Cart> {
-  return putJson<Cart>(`/cart/items/${item_id}`, { quantity }, true);
+export function updateCartItem(item_id: number, quantity: number): Promise<CartItem> {
+  return putJson<CartItem>(`/cart/items/${item_id}`, { quantity }, true);
 }
 
-export function removeCartItem(item_id: number): Promise<Cart> {
-  return del<Cart>(`/cart/items/${item_id}`);
+export function removeCartItem(item_id: number): Promise<unknown> {
+  return del(`/cart/items/${item_id}`);
 }
 
 export function clearCart(): Promise<unknown> {
