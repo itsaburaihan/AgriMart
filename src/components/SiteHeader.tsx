@@ -46,14 +46,18 @@ export default function SiteHeader({ variant = "shop" }: Props) {
   const active = (href: string) =>
     pathname === href || pathname.startsWith(href + "/") ? "active" : "";
 
+  // A logged-in seller always gets the seller navigation, even on public
+  // shop pages, so they never see the customer menu (Home / Cart / ...).
+  const showSellerNav = variant === "seller" || role === "admin";
+
   return (
     <header className="site-header">
       <div className="bar">
-        <Link href="/" className="logo">
+        <Link href={role === "admin" ? "/seller" : "/"} className="logo">
           AgriMart
         </Link>
         <nav aria-label="Main">
-          {variant === "seller" ? (
+          {showSellerNav ? (
             <>
               <Link href="/seller" className={active("/seller")}>
                 Seller dashboard

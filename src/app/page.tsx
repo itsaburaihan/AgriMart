@@ -18,9 +18,15 @@ export default function Home() {
 
   useEffect(() => {
     const s = getSession();
+    // The seller never sees the customer storefront home: send them
+    // straight to their own panel.
+    if (s && s.role === "admin") {
+      router.replace("/seller");
+      return;
+    }
     setRole(s ? s.role : null);
     setChecked(true);
-  }, []);
+  }, [router]);
 
   async function handleAdd(product: Product) {
     if (!getSession()) {
