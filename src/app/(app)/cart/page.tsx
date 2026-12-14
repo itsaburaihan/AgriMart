@@ -21,7 +21,7 @@ export default function CartPage() {
   const [busyId, setBusyId] = useState<number | null>(null);
 
   function refresh() {
-    getCart()
+    return getCart()
       .then((c) => {
         setCart(c);
         window.dispatchEvent(new Event("agrimart:cart"));
@@ -32,14 +32,17 @@ export default function CartPage() {
       .finally(() => setLoading(false));
   }
 
-  useEffect(refresh, []);
+  useEffect(() => {
+    refresh();
+  }, []);
 
   async function changeQty(itemId: number, qty: number) {
     setBusyId(itemId);
     try {
-      const c = await updateCartItem(itemId, qty);
-      setCart(c);
-      window.dispatchEvent(new Event("agrimart:cart"));
+      // The update endpoint returns just the changed item, not the whole
+      // cart, so reload the cart to get fresh items and total.
+      await updateCartItem(itemId, qty);
+      await refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not update the cart.");
     } finally {
@@ -50,9 +53,8 @@ export default function CartPage() {
   async function remove(itemId: number) {
     setBusyId(itemId);
     try {
-      const c = await removeCartItem(itemId);
-      setCart(c);
-      window.dispatchEvent(new Event("agrimart:cart"));
+      await removeCartItem(itemId);
+      await refresh();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not remove the item.");
     } finally {
