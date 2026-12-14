@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Product, taka } from "@/lib/api";
 
 type Props = {
@@ -11,18 +12,25 @@ type Props = {
 export default function ProductCard({ product, onAdd, adding }: Props) {
   const out = product.stock <= 0;
   const low = product.stock > 0 && product.stock <= 10;
+  const href = `/products/${product.id}`;
   return (
     <article className="card">
-      {product.image_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={product.image_url} alt={product.name} loading="lazy" />
-      ) : (
-        <div className="img-ph" aria-hidden="true">
-          {product.name.charAt(0).toUpperCase()}
-        </div>
-      )}
+      <Link href={href} className="card-link" aria-label={`View ${product.name}`}>
+        {product.image_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={product.image_url} alt={product.name} loading="lazy" />
+        ) : (
+          <div className="img-ph" aria-hidden="true">
+            {product.name.charAt(0).toUpperCase()}
+          </div>
+        )}
+      </Link>
       <div className="body">
-        <h3>{product.name}</h3>
+        <h3>
+          <Link href={href} className="card-title">
+            {product.name}
+          </Link>
+        </h3>
         <p className="cat">{product.category}</p>
         {product.description && <p className="desc">{product.description}</p>}
         <p className="price">
