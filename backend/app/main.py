@@ -4,13 +4,21 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
-from .database import Base, engine
+from .database import Base, SessionLocal, engine
 from .routers import auth, cart, orders, products, users
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    if settings.AUTO_SEED:
+        from .seed import seed_demo_data
+
+        db = SessionLocal()
+        try:
+            print(seed_demo_data(db))
+        finally:
+            db.close()
     yield
 
 
