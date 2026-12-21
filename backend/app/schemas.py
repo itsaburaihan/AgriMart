@@ -215,6 +215,13 @@ class OrderItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class OrderStatusHistoryOut(BaseModel):
+    status: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class OrderOut(BaseModel):
     id: int
     user_id: int
@@ -226,6 +233,7 @@ class OrderOut(BaseModel):
     payment_method: str
     created_at: datetime
     items: list[OrderItemOut] = []
+    history: list[OrderStatusHistoryOut] = []
 
     model_config = ConfigDict(from_attributes=True)
 
