@@ -29,7 +29,7 @@ export default function ProfilePage() {
       .then((u) => {
         setUser(u);
         setInfo({
-          name: u.name,
+          name: u.name ?? "",
           phone: u.phone ?? "",
           address: u.address ?? "",
         });
@@ -91,7 +91,7 @@ export default function ProfilePage() {
         <div>
           <h1>Profile</h1>
           <p>
-            Signed in as {user?.email} ({user?.role === "admin" ? "seller" : "customer"}).
+            Signed in as {user?.email ?? user?.phone} ({user?.role === "admin" ? "seller" : "customer"}).
           </p>
         </div>
       </div>
