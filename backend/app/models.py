@@ -19,9 +19,9 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(120), nullable=False)
-    email = Column(String(255), unique=True, index=True, nullable=False)
-    phone = Column(String(20), nullable=True)
+    name = Column(String(120), nullable=True)
+    email = Column(String(255), unique=True, index=True, nullable=True)
+    phone = Column(String(20), unique=True, index=True, nullable=True)
     address = Column(Text, nullable=True)
     hashed_password = Column(String(255), nullable=False)
     # "admin" = the single seller, "customer" = buyer. Register always
