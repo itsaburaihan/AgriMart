@@ -58,6 +58,7 @@ export type CartItem = {
   image_url: string | null;
   quantity: number;
   subtotal: number;
+  stock: number;
 };
 
 export type Cart = {

@@ -27,7 +27,8 @@ export function clearSession() {
   localStorage.removeItem(ROLE_KEY);
 }
 
-// Where to send a user after login: seller and customer have separate dashboards.
+// Where to send a user after login: the seller goes to the seller
+// panel, customers land on the home page.
 export function homeFor(role: Role): string {
-  return role === "admin" ? "/seller" : "/dashboard";
+  return role === "admin" ? "/seller" : "/";
 }
