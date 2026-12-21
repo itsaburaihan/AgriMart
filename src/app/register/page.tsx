@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import AuthShell from "@/components/AuthShell";
 import Field from "@/components/Field";
 import { ApiError, registerCustomer } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 
 // Simple registration for CUSTOMERS only: one identifier box (email OR
 // 11-digit Bangladeshi phone number) + password. Full name and delivery
@@ -48,6 +49,7 @@ export default function RegisterPage() {
         identifier: identifier.trim(),
         password,
       });
+      showToast("Account created successfully. Please log in.");
       router.push("/login?registered=1");
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "Sign up failed.");
