@@ -37,7 +37,7 @@ export default function CustomerDashboard() {
     <>
       <div className="page-head">
         <div>
-          <h1>Welcome back, {user?.name ?? "friend"}</h1>
+          <h1>Welcome back, {user?.name || "friend"}</h1>
           <p>Track your orders and spending, all in one place.</p>
         </div>
       </div>
