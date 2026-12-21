@@ -77,3 +77,38 @@ def test_login_wrong_password_is_401():
 def test_me_without_token_is_401():
     r = client.get("/auth/me")
     assert r.status_code == 401
+
+
+def test_register_with_phone_only_then_login():
+    r = client.post(
+        "/auth/register",
+        json={"identifier": "01712345678", "password": "password123"},
+    )
+    assert r.status_code == 201, r.text
+    data = r.json()
+    assert data["phone"] == "01712345678"
+    assert data["email"] is None
+    assert data["name"] is None
+    assert data["role"] == "customer"
+
+    r = client.post(
+        "/auth/login", json={"identifier": "01712345678", "password": "password123"}
+    )
+    assert r.status_code == 200, r.text
+    assert r.json()["role"] == "customer"
+
+
+def test_register_duplicate_phone_is_400():
+    r = client.post(
+        "/auth/register",
+        json={"identifier": "01712345678", "password": "password123"},
+    )
+    assert r.status_code == 400
+
+
+def test_register_invalid_phone_is_422():
+    r = client.post(
+        "/auth/register",
+        json={"identifier": "0171234", "password": "password123"},
+    )
+    assert r.status_code == 422
