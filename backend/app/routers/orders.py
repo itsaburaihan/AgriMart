@@ -3,18 +3,30 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..dependencies import get_current_admin, get_current_user
-from ..models import CartItem, Order, OrderItem, Product, User
+from ..models import CartItem, Order, OrderItem, OrderStatusHistory, Product, User
 from ..schemas import (
     OrderCreate,
     OrderItemOut,
     OrderOut,
+    OrderStatusHistoryOut,
     OrderStatusUpdate,
 )
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 
-def _order_out(order: Order, items: list[OrderItem]) -> OrderOut:
+def _history_of(db: Session, order_id: int) -> list[OrderStatusHistory]:
+    return (
+        db.query(OrderStatusHistory)
+        .filter(OrderStatusHistory.order_id == order_id)
+        .order_by(OrderStatusHistory.id)
+        .all()
+    )
+
+
+def _order_out(
+    order: Order, items: list[OrderItem], history: list[OrderStatusHistory] | None = None
+) -> OrderOut:
     return OrderOut(
         id=order.id,
         user_id=order.user_id,
@@ -35,6 +47,10 @@ def _order_out(order: Order, items: list[OrderItem]) -> OrderOut:
                 subtotal=i.price * i.quantity,
             )
             for i in items
+        ],
+        history=[
+            OrderStatusHistoryOut(status=h.status, created_at=h.created_at)
+            for h in (history or [])
         ],
     )
 
@@ -88,6 +104,7 @@ def create_order(
     )
     db.add(order)
     db.flush()  # get order.id before inserting items
+    db.add(OrderStatusHistory(order_id=order.id, status="Pending"))
     items: list[OrderItem] = []
     for item, product in rows:
         product.stock -= item.quantity
@@ -105,7 +122,7 @@ def create_order(
     db.refresh(order)
     for i in items:
         db.refresh(i)
-    return _order_out(order, items)
+    return _order_out(order, items, _history_of(db, order.id))
 
 
 @router.get("/me", response_model=list[OrderOut])
@@ -118,7 +135,7 @@ def my_orders(
         .order_by(Order.created_at.desc(), Order.id.desc())
         .all()
     )
-    return [_order_out(o, _items_of(db, o.id)) for o in orders]
+    return [_order_out(o, _items_of(db, o.id), _history_of(db, o.id)) for o in orders]
 
 
 @router.get("", response_model=list[OrderOut])
@@ -128,7 +145,7 @@ def all_orders(
     orders = (
         db.query(Order).order_by(Order.created_at.desc(), Order.id.desc()).all()
     )
-    return [_order_out(o, _items_of(db, o.id)) for o in orders]
+    return [_order_out(o, _items_of(db, o.id), _history_of(db, o.id)) for o in orders]
 
 
 @router.get("/{order_id}", response_model=OrderOut)
@@ -146,7 +163,7 @@ def get_order(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Not your order"
         )
-    return _order_out(order, _items_of(db, order.id))
+    return _order_out(order, _items_of(db, order.id), _history_of(db, order.id))
 
 
 @router.patch("/{order_id}/status", response_model=OrderOut)
@@ -161,7 +178,9 @@ def update_status(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Order not found"
         )
-    order.status = data.status
+    if order.status != data.status:
+        order.status = data.status
+        db.add(OrderStatusHistory(order_id=order.id, status=data.status))
     db.commit()
     db.refresh(order)
-    return _order_out(order, _items_of(db, order.id))
+    return _order_out(order, _items_of(db, order.id), _history_of(db, order.id))
