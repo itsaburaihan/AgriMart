@@ -184,6 +184,8 @@ class CartItemOut(BaseModel):
     image_url: str | None
     quantity: int
     subtotal: int
+    # Available stock, so the cart page can disable "+" at the limit.
+    stock: int = 0
 
     model_config = ConfigDict(from_attributes=True)
 
