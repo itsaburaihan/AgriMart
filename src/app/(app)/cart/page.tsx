@@ -100,7 +100,7 @@ export default function CartPage() {
         </div>
       </div>
 
-      <section className="panel">
+      <section className="panel cart-panel">
         {cart.items.map((item) => (
           <div className="cart-row" key={item.id}>
             {item.image_url ? (
@@ -113,10 +113,16 @@ export default function CartPage() {
             )}
             <div className="info">
               <strong>{item.name}</strong>
-              <span>
-                {taka(item.price)} each · Subtotal {taka(item.subtotal)}
-              </span>
+              <span>{taka(item.price)} each</span>
+              {item.quantity >= item.stock ? (
+                <span className="stock-note full">
+                  All {item.stock} in stock are in your cart
+                </span>
+              ) : (
+                <span className="stock-note">{item.stock} in stock</span>
+              )}
             </div>
+            <div className="line-total">{taka(item.subtotal)}</div>
             <div className="qty" aria-label={`Quantity of ${item.name}`}>
               <button
                 type="button"
@@ -130,7 +136,12 @@ export default function CartPage() {
               <button
                 type="button"
                 aria-label={`Increase quantity of ${item.name}`}
-                disabled={busyId === item.id}
+                title={
+                  item.quantity >= item.stock
+                    ? "All available stock is already in your cart"
+                    : undefined
+                }
+                disabled={busyId === item.id || item.quantity >= item.stock}
                 onClick={() => changeQty(item.id, item.quantity + 1)}
               >
                 +
@@ -146,9 +157,21 @@ export default function CartPage() {
             </button>
           </div>
         ))}
-        <div className="cart-total">
-          <span>Total</span>
-          <span>{taka(cart.total)}</span>
+        <div className="cart-summary">
+          <div className="cart-summary-row">
+            <span>
+              Subtotal ({cart.items.reduce((n, i) => n + i.quantity, 0)} items)
+            </span>
+            <span>{taka(cart.total)}</span>
+          </div>
+          <div className="cart-summary-row">
+            <span>Delivery</span>
+            <span>Cash on delivery</span>
+          </div>
+          <div className="cart-total">
+            <span>Total</span>
+            <span>{taka(cart.total)}</span>
+          </div>
         </div>
         <div className="cart-actions">
           <button className="btn inline" type="button" onClick={() => router.push("/checkout")}>
