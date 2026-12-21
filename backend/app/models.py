@@ -106,3 +106,15 @@ class OrderItem(Base):
     name = Column(String(120), nullable=False)
     price = Column(Integer, nullable=False)
     quantity = Column(Integer, nullable=False)
+
+
+class OrderStatusHistory(Base):
+    """One row per status change, for the customer's tracking timeline."""
+    __tablename__ = "order_status_history"
+
+    id = Column(Integer, primary_key=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=False, index=True)
+    status = Column(String(20), nullable=False)
+    created_at = Column(
+        DateTime, nullable=False, default=lambda: datetime.now(timezone.utc)
+    )
