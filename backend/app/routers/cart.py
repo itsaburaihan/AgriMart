@@ -18,6 +18,7 @@ def _item_out(item: CartItem, product: Product) -> CartItemOut:
         image_url=product.image_url,
         quantity=item.quantity,
         subtotal=product.price * item.quantity,
+        stock=product.stock,
     )
 
 
@@ -106,6 +107,7 @@ def update_item(
                 image_url=None,
                 quantity=0,
                 subtotal=0,
+                stock=0,
             )
         return CartItemOut(
             id=item_id,
@@ -115,6 +117,7 @@ def update_item(
             image_url=product.image_url,
             quantity=0,
             subtotal=0,
+            stock=product.stock,
         )
     product = db.query(Product).filter(Product.id == item.product_id).first()
     if product is None or not product.is_active:
