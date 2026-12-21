@@ -10,8 +10,8 @@ export type Role = "admin" | "customer"; // admin = the single seller
 
 export type User = {
   id: number;
-  name: string;
-  email: string;
+  name: string | null;
+  email: string | null;
   phone: string | null;
   address: string | null;
   role: Role;
@@ -178,16 +178,13 @@ export type LoginResponse = {
 };
 
 export function registerCustomer(body: {
-  full_name: string;
-  email: string;
-  phone: string;
-  address: string;
+  identifier: string;
   password: string;
 }): Promise<User> {
   return postJson<User>("/auth/register", body);
 }
 
-export function login(body: { email: string; password: string }): Promise<LoginResponse> {
+export function login(body: { identifier: string; password: string }): Promise<LoginResponse> {
   return postJson<LoginResponse>("/auth/login", body);
 }
 

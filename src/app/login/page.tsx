@@ -11,10 +11,10 @@ import { homeFor, saveSession } from "@/lib/auth";
 // One login page for customers AND the seller. The role comes from the API.
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ identifier?: string; password?: string }>({});
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -27,7 +27,8 @@ export default function LoginPage() {
 
   function validate() {
     const next: typeof errors = {};
-    if (!/^\S+@\S+\.\S+$/.test(email)) next.email = "Enter a valid email address.";
+    if (!/^\S+@\S+\.\S+$/.test(identifier.trim()) && !/^01[3-9]\d{8}$/.test(identifier.trim()))
+      next.identifier = "Enter a valid email or an 11-digit phone number (01XXXXXXXXX).";
     if (!password) next.password = "Enter your password.";
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -40,7 +41,7 @@ export default function LoginPage() {
 
     setLoading(true);
     try {
-      const data = await apiLogin({ email, password });
+      const data = await apiLogin({ identifier: identifier.trim(), password });
       saveSession(data.access_token, data.role);
       router.push(homeFor(data.role));
     } catch (err) {
@@ -60,13 +61,13 @@ export default function LoginPage() {
 
       <form onSubmit={onSubmit} noValidate>
         <Field
-          id="email"
-          label="Email"
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          error={errors.email}
+          id="identifier"
+          label="Email or Phone"
+          autoComplete="username"
+          placeholder="you@example.com or 01XXXXXXXXX"
+          value={identifier}
+          onChange={(e) => setIdentifier(e.target.value)}
+          error={errors.identifier}
         />
         <Field
           id="password"
