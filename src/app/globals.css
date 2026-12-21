@@ -506,3 +506,58 @@ table td { vertical-align: middle; }
 @media (max-width: 480px) {
   .foot-grid { grid-template-columns: 1fr; }
 }
+
+/* ---------- toast pop-ups (bottom-right corner) ---------- */
+.toasts {
+  position: fixed; right: 1rem; bottom: 1rem; z-index: 1000;
+  display: flex; flex-direction: column; gap: .6rem;
+  max-width: min(22rem, calc(100vw - 2rem));
+}
+.toast {
+  display: flex; align-items: center; gap: .6rem;
+  background: var(--field); color: #fff;
+  padding: .8rem 1rem; border-radius: 10px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .25);
+  font-weight: 600; font-size: .95rem;
+  animation: toast-in .25s ease-out;
+}
+.toast.bad { background: #b3261e; }
+.toast-icon {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  background: rgba(255, 255, 255, .22); font-size: .85rem;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- cart page ---------- */
+.cart-panel { padding: .5rem 1.25rem 1.25rem; }
+.cart-row .info span { display: block; }
+.cart-row .stock-note { font-size: .82rem; color: #7a7261; }
+.cart-row .stock-note.full { color: #b3261e; font-weight: 600; }
+.cart-row .line-total {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.05rem; font-weight: 700; min-width: 5.5rem; text-align: right;
+}
+.cart-row .qty {
+  flex-direction: row; align-items: center;
+  background: #fff; border: 1.5px solid var(--line); border-radius: 999px;
+  padding: .2rem; gap: .35rem;
+}
+.cart-row .qty button { border: 0; border-radius: 50%; background: transparent; }
+.cart-row .qty button:hover:not(:disabled) { background: var(--cream, #f6f1e3); }
+.cart-row .qty button:disabled { opacity: .35; cursor: not-allowed; }
+.cart-row .qty strong { min-width: 1.6rem; text-align: center; }
+.cart-summary {
+  margin-top: 1rem; padding: 1rem 1.1rem;
+  background: var(--cream, #f6f1e3); border-radius: 12px;
+}
+.cart-summary-row {
+  display: flex; justify-content: space-between;
+  padding: .25rem 0; color: #5b5547;
+}
+.cart-summary .cart-total {
+  border-top: 1px dashed var(--line); margin-top: .5rem; padding-top: .75rem;
+}
