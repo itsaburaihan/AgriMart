@@ -1,7 +1,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field
+import re
+
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field, model_validator
 
 CATEGORIES = [
     "Grains",
@@ -17,32 +19,73 @@ CATEGORIES = [
 ORDER_STATUSES = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled"]
 
 
+BD_PHONE_RE = re.compile(r"^01[3-9]\d{8}$")
+EMAIL_RE = re.compile(r"^\S+@\S+\.\S+$")
+
+
+def split_identifier(identifier: str) -> tuple[str | None, str | None]:
+    """One box, either an email or an 11-digit Bangladeshi phone number.
+
+    Returns (email, phone); exactly one of them is set.
+    """
+    value = identifier.strip()
+    if "@" in value:
+        if not EMAIL_RE.match(value):
+            raise ValueError("Enter a valid email address.")
+        return value.lower(), None
+    if not BD_PHONE_RE.match(value):
+        raise ValueError("Enter a valid email or an 11-digit phone number (01XXXXXXXXX).")
+    return None, value
+
+
 class UserCreate(BaseModel):
-    # Istiak's register page sends full_name, not name:
-    #   postJson("/auth/register", {full_name, email, password})
-    # Accept either key; the stored field is always `name`.
-    # No role field on purpose - register always creates a customer.
-    name: str = Field(
+    # Simple registration: one identifier box (email OR 11-digit BD
+    # phone) + password. Full name and delivery address are added
+    # later in profile settings, so they are optional here. The old
+    # payload ({full_name, email, phone, address, password}) is still
+    # accepted. No role field on purpose - register always creates a
+    # customer.
+    identifier: str | None = Field(default=None, max_length=255)
+    name: str | None = Field(
+        default=None,
         min_length=2,
         max_length=120,
         validation_alias=AliasChoices("name", "full_name"),
     )
-    email: EmailStr
-    password: str = Field(min_length=8, max_length=72)
+    email: EmailStr | None = None
+    password: str = Field(min_length=8, max_length=128)
     phone: str | None = Field(default=None, max_length=20)
     address: str | None = Field(default=None, max_length=500)
 
+    @model_validator(mode="after")
+    def resolve_identifier(self):
+        if self.identifier:
+            email, phone = split_identifier(self.identifier)
+            self.email = self.email or email
+            self.phone = self.phone or phone
+        if self.phone and not BD_PHONE_RE.match(self.phone.strip()):
+            raise ValueError("Enter an 11-digit phone number (01XXXXXXXXX).")
+        if self.phone:
+            self.phone = self.phone.strip()
+        if not self.email and not self.phone:
+            raise ValueError("Enter your email or phone number.")
+        return self
+
 
 class UserLogin(BaseModel):
-    # Matches what Istiak's login page sends: JSON {email, password}
-    email: EmailStr
-    password: str
+    # Login with the same identifier used at registration: email or
+    # phone. The old {email, password} payload still works.
+    identifier: str = Field(
+        validation_alias=AliasChoices("identifier", "email", "phone"),
+        max_length=255,
+    )
+    password: str = Field(min_length=1, max_length=128)
 
 
 class UserOut(BaseModel):
     id: int
-    name: str
-    email: EmailStr
+    name: str | None
+    email: EmailStr | None
     phone: str | None
     address: str | None = None
     role: str

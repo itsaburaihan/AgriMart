@@ -5,14 +5,22 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..dependencies import get_current_user
 from ..models import User
-from ..schemas import ChangePassword, Token, UserCreate, UserLogin, UserOut
+from ..schemas import ChangePassword, Token, UserCreate, UserLogin, UserOut, split_identifier
 from ..security import create_access_token, hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _authenticate(db: Session, email: str, password: str) -> User | None:
-    user = db.query(User).filter(User.email == email.strip().lower()).first()
+def _authenticate(db: Session, identifier: str, password: str) -> User | None:
+    # Identifier is whatever the user registered with: email or phone.
+    try:
+        email, phone = split_identifier(identifier)
+    except ValueError:
+        return None
+    if email:
+        user = db.query(User).filter(User.email == email).first()
+    else:
+        user = db.query(User).filter(User.phone == phone).first()
     if user is None or not user.is_active:
         return None
     if not verify_password(password, user.hashed_password):
@@ -30,18 +38,26 @@ def _token_for(user: User) -> Token:
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(data: UserCreate, db: Session = Depends(get_db)):
-    existing = db.query(User).filter(User.email == data.email.strip().lower()).first()
-    if existing:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered"
-        )
+    if data.email:
+        existing = db.query(User).filter(User.email == str(data.email).lower()).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered"
+            )
+    if data.phone:
+        existing = db.query(User).filter(User.phone == data.phone).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Phone number already registered",
+            )
     # Role is NOT taken from the request. Everyone who registers
     # here becomes a customer. An admin is created with
     # scripts/create_admin.py - otherwise anyone could make
     # themselves the seller.
     user = User(
-        name=data.name.strip(),
-        email=data.email.strip().lower(),
+        name=data.name.strip() if data.name else None,
+        email=str(data.email).lower() if data.email else None,
         phone=data.phone,
         address=data.address,
         hashed_password=hash_password(data.password),
@@ -56,13 +72,14 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=Token)
 def login_json(data: UserLogin, db: Session = Depends(get_db)):
-    # JSON login - this is what Istiak's frontend calls:
-    # POST /auth/login with {"email": ..., "password": ...}
-    user = _authenticate(db, data.email, data.password)
+    # JSON login - this is what the frontend calls:
+    # POST /auth/login with {"identifier": ..., "password": ...}
+    # where identifier is the email or phone used at registration.
+    user = _authenticate(db, data.identifier, data.password)
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
+            detail="Invalid email/phone or password",
         )
     return _token_for(user)
 
@@ -83,7 +100,7 @@ def login_form(
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid email or password",
+            detail="Invalid email/phone or password",
         )
     return _token_for(user)
 

@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from .config import settings
@@ -29,3 +29,22 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def ensure_user_columns_nullable():
+    """Simple registration allows phone-only accounts with no name yet,
+    so users.name and users.email must accept NULL. Fresh databases get
+    that from the model; existing MySQL tables (XAMPP, TiDB) need this
+    one-time ALTER, which is a no-op once the columns are nullable."""
+    if engine.dialect.name != "mysql":
+        return
+    columns = {c["name"]: c for c in inspect(engine).get_columns("users")}
+    alters = []
+    if columns.get("name") and not columns["name"]["nullable"]:
+        alters.append("ALTER TABLE users MODIFY name VARCHAR(120) NULL")
+    if columns.get("email") and not columns["email"]["nullable"]:
+        alters.append("ALTER TABLE users MODIFY email VARCHAR(255) NULL")
+    if alters:
+        with engine.begin() as conn:
+            for statement in alters:
+                conn.execute(text(statement))
