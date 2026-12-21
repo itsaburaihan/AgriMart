@@ -7,6 +7,7 @@ import AuthShell from "@/components/AuthShell";
 import Field from "@/components/Field";
 import { ApiError, login as apiLogin } from "@/lib/api";
 import { homeFor, saveSession } from "@/lib/auth";
+import { showToast } from "@/lib/toast";
 
 // One login page for customers AND the seller. The role comes from the API.
 export default function LoginPage() {
@@ -43,6 +44,7 @@ export default function LoginPage() {
     try {
       const data = await apiLogin({ identifier: identifier.trim(), password });
       saveSession(data.access_token, data.role);
+      showToast("Login successful. Welcome back!");
       router.push(homeFor(data.role));
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : "Login failed.");

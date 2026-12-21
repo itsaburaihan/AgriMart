@@ -14,6 +14,7 @@ import {
   Product,
   taka,
 } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { getSession } from "@/lib/auth";
 
 // Public product detail page: anyone can view. Add to cart needs a login.
@@ -69,7 +70,7 @@ function ProductDetail() {
         router.push("/checkout");
         return;
       }
-      setNotice(`${product.name} added to your cart.`);
+      showToast(`${product.name} added to your cart.`);
     } catch (err) {
       setNotice(err instanceof ApiError ? err.message : "Could not add to cart.");
     } finally {

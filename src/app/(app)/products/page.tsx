@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ShopGrid from "@/components/ShopGrid";
 import { addToCart, ApiError, Product } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 
 // Customer browse page: same real product grid as the storefront.
 export default function BrowseProductsPage() {
@@ -17,7 +18,7 @@ export default function BrowseProductsPage() {
       await addToCart(product.id, 1);
       window.dispatchEvent(new Event("agrimart:cart"));
       setNoticeBad(false);
-      setNotice(`${product.name} added to your cart.`);
+      showToast(`${product.name} added to your cart.`);
     } catch (err) {
       setNoticeBad(true);
       setNotice(err instanceof ApiError ? err.message : "Could not add to cart.");

@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import ShopGrid from "@/components/ShopGrid";
 import { addToCart, ApiError, Product } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { getSession, Role } from "@/lib/auth";
 
 // Public storefront: anyone can browse. Add to cart needs a login.
@@ -39,7 +40,7 @@ export default function Home() {
     try {
       await addToCart(product.id, 1);
       window.dispatchEvent(new Event("agrimart:cart"));
-      setNotice(`${product.name} added to your cart.`);
+      showToast(`${product.name} added to your cart.`);
     } catch (err) {
       setNotice(err instanceof ApiError ? err.message : "Could not add to cart.");
     } finally {
