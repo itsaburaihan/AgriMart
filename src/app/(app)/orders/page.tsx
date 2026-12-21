@@ -11,6 +11,7 @@ import {
   orderDate,
   taka,
 } from "@/lib/api";
+import OrderTimeline from "@/components/OrderTimeline";
 
 // Customer orders: status filter, status badges, click an order to see items.
 export default function MyOrdersPage() {
@@ -105,7 +106,7 @@ export default function MyOrdersPage() {
                     <tr
                       className="clickable"
                       onClick={() => toggleDetail(o)}
-                      title="Click to see items"
+                      title="Click to track this order"
                     >
                       <td>#{o.id}</td>
                       <td>{orderDate(o)}</td>
@@ -118,6 +119,7 @@ export default function MyOrdersPage() {
                     {openId === o.id && (
                       <tr>
                         <td colSpan={5}>
+                          <OrderTimeline order={detail ?? o} />
                           <strong>Items in order #{o.id}</strong>
                           <ul className="order-items">
                             {(detail?.items ?? o.items ?? []).map((item, i) => (
