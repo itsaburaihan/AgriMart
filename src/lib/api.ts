@@ -102,6 +102,7 @@ export type Order = {
   payment_method: string;
   created_at?: string;
   date?: string;
+  history?: { status: OrderStatus; created_at: string }[];
 };
 
 // ---- Low-level request helper ----
