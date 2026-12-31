@@ -4,22 +4,30 @@ import { useEffect, useState } from "react";
 import {
   ApiError,
   getAllOrders,
-  getOrder,
   Order,
   ORDER_STATUSES,
   OrderStatus,
-  orderCustomer,
   orderDate,
   taka,
   updateOrderStatus,
 } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 
-// Seller orders: all orders with customer names, status dropdown per order.
+// Seller orders: one card per order. Status only moves forward —
+// Pending -> Processing (Packed) -> Shipped (Out for Delivery) ->
+// Delivered. Passed steps are locked and cannot be undone; the
+// backend enforces the same rule.
+const FLOW: OrderStatus[] = ["Pending", "Processing", "Shipped", "Delivered"];
+const STEP_LABEL: Record<string, string> = {
+  Pending: "Pending",
+  Processing: "Packed",
+  Shipped: "Out for Delivery",
+  Delivered: "Delivered",
+};
+
 export default function SellerOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<"All" | OrderStatus>("All");
-  const [openId, setOpenId] = useState<number | string | null>(null);
-  const [detail, setDetail] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | string | null>(null);
@@ -34,28 +42,19 @@ export default function SellerOrdersPage() {
   }, []);
 
   async function changeStatus(order: Order, status: OrderStatus) {
+    if (status === order.status) return;
     setBusyId(order.id);
     try {
       const updated = await updateOrderStatus(order.id, status);
-      setOrders(orders.map((o) => (o.id === order.id ? updated : o)));
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
+      showToast(`Order #${order.id} is now ${STEP_LABEL[status] ?? status}.`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Could not update the status.");
+      showToast(
+        err instanceof ApiError ? err.message : "Could not update the status.",
+        "bad"
+      );
     } finally {
       setBusyId(null);
-    }
-  }
-
-  async function toggleDetail(order: Order) {
-    if (openId === order.id) {
-      setOpenId(null);
-      setDetail(null);
-      return;
-    }
-    setOpenId(order.id);
-    try {
-      setDetail(await getOrder(order.id));
-    } catch {
-      setDetail(order);
     }
   }
 
@@ -70,93 +69,119 @@ export default function SellerOrdersPage() {
       <div className="page-head">
         <div>
           <h1>Orders</h1>
-          <p>Review orders and update their status.</p>
+          <p>
+            Review orders and move each one forward. A passed step cannot be
+            undone.
+          </p>
         </div>
       </div>
 
-      <div className="toolbar">
-        <select
-          aria-label="Filter by status"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value as "All" | OrderStatus)}
-        >
-          <option>All</option>
-          {ORDER_STATUSES.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
+      <div className="filter-pills" role="group" aria-label="Filter by status">
+        {(["All", ...ORDER_STATUSES] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={filter === s ? "on" : ""}
+            onClick={() => setFilter(s)}
+          >
+            {s}
+          </button>
+        ))}
       </div>
 
-      <section className="panel">
-        {visible.length === 0 ? (
+      {visible.length === 0 ? (
+        <section className="panel">
           <p className="empty">No orders with this status.</p>
-        ) : (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Date</th>
-                  <th>Items</th>
-                  <th>Total</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((o) => (
-                  <tr key={o.id}>
-                    <td>
-                      <button
-                        type="button"
-                        className="btn ghost small"
-                        onClick={() => toggleDetail(o)}
-                        aria-expanded={openId === o.id}
-                      >
-                        #{o.id}
-                      </button>
-                    </td>
-                    <td>{orderCustomer(o)}</td>
-                    <td>{orderDate(o)}</td>
-                    <td>{o.items ? o.items.length : "—"}</td>
-                    <td>{taka(o.total)}</td>
-                    <td>
-                      <select
-                        aria-label={`Status of order ${o.id}`}
-                        value={o.status}
-                        disabled={busyId === o.id}
-                        onChange={(e) =>
-                          changeStatus(o, e.target.value as OrderStatus)
-                        }
-                      >
-                        {ORDER_STATUSES.map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      {openId !== null && detail && (
-        <section className="panel" aria-label={`Order ${detail.id} details`}>
-          <h2>Order #{detail.id}</h2>
-          <ul className="order-items">
-            {(detail.items ?? []).map((item, i) => (
-              <li key={i}>
-                {item.name} × {item.quantity} — {taka(item.subtotal)}
-              </li>
-            ))}
-          </ul>
-          <p className="note">
-            Deliver to: {detail.address} · {detail.phone} · Payment:{" "}
-            {detail.payment_method === "cod" ? "Cash on Delivery" : detail.payment_method}
-          </p>
         </section>
+      ) : (
+        visible.map((o) => {
+          const idx = FLOW.indexOf(o.status);
+          const busy = busyId === o.id;
+          return (
+            <section className="panel order-card" key={o.id}>
+              <div className="order-card-head">
+                <strong>Order #{o.id}</strong>
+                <span className={`badge ${o.status}`}>{o.status}</span>
+              </div>
+              <p className="note">
+                📞 {o.phone} · {o.address} · {orderDate(o)}
+              </p>
+              <ul className="order-items">
+                {(o.items ?? []).map((item, i) => (
+                  <li key={i}>
+                    {item.name} × {item.quantity} — {taka(item.subtotal)}
+                  </li>
+                ))}
+              </ul>
+              <p className="note">
+                Total <strong>{taka(o.total)}</strong> ·{" "}
+                {o.payment_method === "cod"
+                  ? "Cash on Delivery"
+                  : o.payment_method}
+              </p>
+
+              {o.status !== "Cancelled" && (
+                <div className="status-steps">
+                  {FLOW.map((s, i) =>
+                    i < idx ? (
+                      <button
+                        key={s}
+                        type="button"
+                        className="done"
+                        disabled
+                        title="Already passed — cannot go back"
+                      >
+                        🔒 ✓ {STEP_LABEL[s]}
+                      </button>
+                    ) : i === idx ? (
+                      <button key={s} type="button" className="now" disabled>
+                        {STEP_LABEL[s]}
+                      </button>
+                    ) : (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => changeStatus(o, s)}
+                      >
+                        {STEP_LABEL[s]}
+                      </button>
+                    )
+                  )}
+                </div>
+              )}
+
+              <div className="order-card-actions">
+                {o.status === "Cancelled" ? (
+                  <span className="order-cancelled-note">✕ Cancelled</span>
+                ) : o.status === "Delivered" ? (
+                  <span className="order-done-note">
+                    ✓ Delivered — complete, locked
+                  </span>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy}
+                      onClick={() => changeStatus(o, FLOW[idx + 1])}
+                    >
+                      Mark as {STEP_LABEL[FLOW[idx + 1]]} →
+                    </button>
+                    <button
+                      type="button"
+                      className="btn danger-ghost"
+                      disabled={busy}
+                      onClick={() => changeStatus(o, "Cancelled")}
+                    >
+                      Cancel order
+                    </button>
+                  </>
+                )}
+              </div>
+            </section>
+          );
+        })
       )}
     </>
   );
