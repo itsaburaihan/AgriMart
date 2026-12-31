@@ -13,6 +13,7 @@ import {
   taka,
   updateProduct,
 } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 
 const EMPTY_FORM: ProductInput & { id?: number } = {
   name: "",
@@ -93,8 +94,13 @@ export default function SellerProductsPage() {
     };
     setSaving(true);
     try {
-      if (form.id) await updateProduct(form.id, body);
-      else await createProduct(body);
+      if (form.id) {
+        await updateProduct(form.id, body);
+        showToast(`${body.name} updated successfully.`);
+      } else {
+        await createProduct(body);
+        showToast(`${body.name} added successfully.`);
+      }
       setShowForm(false);
       setForm(EMPTY_FORM);
       refresh();
@@ -109,6 +115,7 @@ export default function SellerProductsPage() {
     setDeletingId(id);
     try {
       await deleteProduct(id);
+      showToast("Product deleted.");
       setConfirmDelete(null);
       refresh();
     } catch (err) {
