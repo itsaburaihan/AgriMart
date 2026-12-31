@@ -93,6 +93,7 @@ def create_order(
                 detail=f"Only {product.stock} of {product.name} in stock",
             )
 
+    user.name = data.customer_name.strip()
     total = sum(product.price * item.quantity for item, product in rows)
     order = Order(
         user_id=user.id,
