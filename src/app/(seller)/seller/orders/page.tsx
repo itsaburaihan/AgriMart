@@ -27,10 +27,11 @@ const STEP_LABEL: Record<string, string> = {
 
 export default function SellerOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
-  const [filter, setFilter] = useState<"All" | OrderStatus>("All");
+  const [filter, setFilter] = useState<"Active" | "All" | OrderStatus>("Active");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<number | string | null>(null);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     getAllOrders()
@@ -61,8 +62,22 @@ export default function SellerOrdersPage() {
   if (loading) return <p className="empty">Loading orders...</p>;
   if (error) return <p className="alert bad" role="alert">{error}</p>;
 
-  const visible =
-    filter === "All" ? orders : orders.filter((o) => o.status === filter);
+  const q = search.trim().toLowerCase().replace(/^#/, "");
+  const visible = orders.filter((o) => {
+    const byStatus =
+      filter === "All"
+        ? true
+        : filter === "Active"
+          ? o.status !== "Delivered" && o.status !== "Cancelled"
+          : o.status === filter;
+    if (!byStatus) return false;
+    if (!q) return true;
+    return (
+      String(o.id).includes(q) ||
+      (o.customer_name ?? "").toLowerCase().includes(q) ||
+      (o.phone ?? "").includes(q)
+    );
+  });
 
   return (
     <>
@@ -76,8 +91,19 @@ export default function SellerOrdersPage() {
         </div>
       </div>
 
+      <div className="field">
+        <label htmlFor="order-search">Search orders</label>
+        <input
+          id="order-search"
+          type="search"
+          placeholder="Customer name, order number or phone number"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+
       <div className="filter-pills" role="group" aria-label="Filter by status">
-        {(["All", ...ORDER_STATUSES] as const).map((s) => (
+        {(["Active", "All", ...ORDER_STATUSES] as const).map((s) => (
           <button
             key={s}
             type="button"
@@ -91,7 +117,7 @@ export default function SellerOrdersPage() {
 
       {visible.length === 0 ? (
         <section className="panel">
-          <p className="empty">No orders with this status.</p>
+          <p className="empty">{search.trim() ? "No orders match your search." : "No orders with this status."}</p>
         </section>
       ) : (
         visible.map((o) => {
@@ -104,7 +130,7 @@ export default function SellerOrdersPage() {
                 <span className={`badge ${o.status}`}>{o.status}</span>
               </div>
               <p className="note">
-                📞 {o.phone} · {o.address} · {orderDate(o)}
+                {o.customer_name ? `${o.customer_name} · ` : ""}📞 {o.phone} · {o.address} · {orderDate(o)}
               </p>
               <ul className="order-items">
                 {(o.items ?? []).map((item, i) => (
@@ -120,7 +146,7 @@ export default function SellerOrdersPage() {
                   : o.payment_method}
               </p>
 
-              {o.status !== "Cancelled" && (
+              {o.status !== "Cancelled" && o.status !== "Delivered" && (
                 <div className="status-steps">
                   {FLOW.map((s, i) =>
                     i < idx ? (
