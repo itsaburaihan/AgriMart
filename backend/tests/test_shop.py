@@ -224,7 +224,7 @@ def test_order_flow():
 
     r = client.post(
         "/orders",
-        json={"address": "Dhaka", "phone": "01700000000", "payment_method": "cod"},
+        json={"customer_name": "Test Customer", "address": "Dhaka", "phone": "01700000000", "payment_method": "cod"},
         headers=_auth(customer),
     )
     assert r.status_code == 201, r.text
@@ -245,7 +245,7 @@ def test_order_flow():
     # Empty cart cannot place an order.
     r = client.post(
         "/orders",
-        json={"address": "Dhaka", "phone": "01700000000"},
+        json={"customer_name": "Test Customer", "address": "Dhaka", "phone": "01700000000"},
         headers=_auth(customer),
     )
     assert r.status_code == 400
