@@ -263,6 +263,7 @@ export function clearCart(): Promise<unknown> {
 // ---- Orders ----
 
 export function createOrder(body: {
+  customer_name: string;
   address: string;
   phone: string;
   payment_method: "cod";
