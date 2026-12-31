@@ -178,6 +178,22 @@ def update_status(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Order not found"
         )
+    # Status only moves forward: a passed step cannot be undone.
+    flow = ["Pending", "Processing", "Shipped", "Delivered"]
+    if order.status in ("Delivered", "Cancelled") and data.status != order.status:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Order is already {order.status} and cannot be changed",
+        )
+    if (
+        data.status != "Cancelled"
+        and order.status in flow
+        and flow.index(data.status) < flow.index(order.status)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Order status cannot go back to a previous step",
+        )
     if order.status != data.status:
         order.status = data.status
         db.add(OrderStatusHistory(order_id=order.id, status=data.status))
