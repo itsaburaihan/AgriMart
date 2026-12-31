@@ -12,6 +12,7 @@ import {
   taka,
   updateCartItem,
 } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 
 export default function CartPage() {
   const router = useRouter();
@@ -51,10 +52,12 @@ export default function CartPage() {
   }
 
   async function remove(itemId: number) {
+    const name = cart?.items.find((i) => i.id === itemId)?.name;
     setBusyId(itemId);
     try {
       await removeCartItem(itemId);
       await refresh();
+      showToast(name ? `${name} removed from your cart.` : "Item removed from your cart.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not remove the item.");
     } finally {
@@ -68,6 +71,7 @@ export default function CartPage() {
       await clearCart();
       setCart({ items: [], total: 0 });
       window.dispatchEvent(new Event("agrimart:cart"));
+      showToast("Cart cleared.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not clear the cart.");
     }

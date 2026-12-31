@@ -600,3 +600,34 @@ table td { vertical-align: middle; }
 .tracking-log div:first-child { border-left-color: var(--danger); }
 .tracking-log span { display: block; color: #7a7261; font-size: .8rem; }
 .tracking-cancelled { color: var(--danger); font-weight: 700; }
+
+/* ---------- seller orders cards ---------- */
+.filter-pills { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.filter-pills button {
+  border: 1px solid var(--line); background: #fff; color: #7a7261;
+  border-radius: 999px; padding: .35rem .9rem; font-weight: 600; cursor: pointer;
+}
+.filter-pills button.on { background: var(--field); color: #fff; border-color: var(--field); }
+.order-card { margin-bottom: 1rem; }
+.order-card-head { display: flex; justify-content: space-between; align-items: center; }
+.status-steps { display: flex; gap: .4rem; margin: .9rem 0; }
+.status-steps button {
+  flex: 1; text-align: center; font-size: .78rem; font-weight: 700;
+  padding: .55rem .2rem; border-radius: 9px; cursor: pointer;
+  border: 1.5px solid var(--line); background: #fff; color: #7a7261;
+}
+.status-steps button.done {
+  background: #e8f3ec; border-color: var(--leaf); color: var(--field);
+  cursor: not-allowed; opacity: .75;
+}
+.status-steps button.now {
+  background: var(--sun); border-color: var(--sun); color: #3a2c00; cursor: default;
+}
+.order-card-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.order-card-actions .btn { width: auto; }
+.btn.danger-ghost {
+  background: transparent; color: var(--danger);
+  border: 1.5px solid #f0c4c4; box-shadow: none;
+}
+.order-done-note { font-weight: 700; color: var(--field); }
+.order-cancelled-note { font-weight: 700; color: var(--danger); }

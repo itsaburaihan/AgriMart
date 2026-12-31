@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { clearSession, getSession, Role } from "@/lib/auth";
 import { getCart } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 
 type Props = {
   /** "shop" = public/customer nav, "seller" = seller nav */
@@ -38,6 +39,7 @@ export default function SiteHeader({ variant = "shop" }: Props) {
 
   function logOut() {
     clearSession();
+    showToast("Logged out successfully. See you again!");
     setRole(null);
     setCartCount(0);
     router.push("/login");
