@@ -12,11 +12,13 @@ import {
   getMe,
   taka,
 } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 
 // Checkout: order summary + delivery details, Cash on Delivery only.
 export default function CheckoutPage() {
   const router = useRouter();
   const [cart, setCart] = useState<Cart | null>(null);
+  const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(true);
@@ -28,6 +30,7 @@ export default function CheckoutPage() {
     Promise.all([getCart(), getMe()])
       .then(([c, u]) => {
         setCart(c);
+        setName(u.name ?? "");
         setAddress(u.address ?? "");
         setPhone(u.phone ?? "");
       })
@@ -40,18 +43,21 @@ export default function CheckoutPage() {
   async function placeOrder(e: FormEvent) {
     e.preventDefault();
     setFormError("");
+    if (name.trim().length < 2) return setFormError("Enter your full name.");
     if (!address.trim()) return setFormError("Enter your delivery address.");
     if (!phone.trim()) return setFormError("Enter your phone number.");
 
     setPlacing(true);
     try {
       const order = await createOrder({
+        customer_name: name.trim(),
         address: address.trim(),
         phone: phone.trim(),
         payment_method: "cod",
       });
       await clearCart();
       window.dispatchEvent(new Event("agrimart:cart"));
+      showToast(`Order #${order.id} placed successfully!`);
       sessionStorage.setItem("agrimart:orderPlaced", String(order.id));
       router.push("/orders");
     } catch (err) {
@@ -124,6 +130,16 @@ export default function CheckoutPage() {
         <h2>Delivery details</h2>
         {formError && <p className="alert bad" role="alert">{formError}</p>}
         <form onSubmit={placeOrder} noValidate>
+          <div className="field">
+            <label htmlFor="co-name">Full name</label>
+            <input
+              id="co-name"
+              type="text"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </div>
           <div className="field">
             <label htmlFor="co-address">Delivery address</label>
             <textarea
