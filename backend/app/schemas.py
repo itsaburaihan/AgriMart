@@ -199,6 +199,7 @@ class CartOut(BaseModel):
 
 
 class OrderCreate(BaseModel):
+    customer_name: str = Field(min_length=2, max_length=120)
     address: str = Field(min_length=1, max_length=500)
     phone: str = Field(min_length=1, max_length=20)
     payment_method: str = Field(default="cod", max_length=20)
